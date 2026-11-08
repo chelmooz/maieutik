@@ -1,0 +1,61 @@
+# =============================================================================
+# LibreChat <-> Maieutik — configuration d'exemple
+# =============================================================================
+# Copier en `librechat.yaml` à la racine d'une installation LibreChat, puis
+# démarrer Maieutik avec son transport MCP over HTTP :
+#
+#   cargo run -p maieutik --features mcp-http -- --mcp-http 127.0.0.1:8787
+#
+# Endpoints exposés par Maieutik :
+#   POST /mcp       Streamable HTTP (recommandé)
+#   GET  /sse       legacy SSE + POST /messages
+#   GET  /health    liveness
+#
+# Sécurité : Maieutik écoute en clair. En exposition réseau, placez-le
+# derrière Caddy/Traefik avec TLS + jeton, et reportez ce jeton ici.
+# =============================================================================
+
+version: 1.2.8
+cache: true
+
+# -----------------------------------------------------------------------------
+# Serveur MCP Maieutik
+# -----------------------------------------------------------------------------
+mcpServers:
+  maieutik:
+    # Transport moderne. Utilisez `sse` + `url: .../sse` pour un client ancien.
+    type: streamable-http
+    url: "http://host.docker.internal:8787/mcp"
+    timeout: 60000
+    # headers:
+    #   Authorization: "Bearer ${MAIEUTIK_TOKEN}"
+
+    # --- Variante legacy SSE (décommenter, et commenter le bloc ci-dessus) ---
+    # type: sse
+    # url: "http://host.docker.internal:8787/sse"
+    # timeout: 60000
+
+# -----------------------------------------------------------------------------
+# Outils Maieutik visibles dans l'interface
+# -----------------------------------------------------------------------------
+interface:
+  mcpServers:
+    maieutik:
+      - search_semantic
+      - search_keyword
+      - search_hybrid
+      - chat_complete
+      - health_check
+
+# -----------------------------------------------------------------------------
+# Modèles : Ollama local (défaut) — adapter l'URL à votre réseau
+# -----------------------------------------------------------------------------
+endpoints:
+  ollama:
+    baseURL: "http://host.docker.internal:11434"
+    models:
+      - "qwen2.5:7b"
+      - "mistral:7b"
+    titleConvo: true
+    titleModel: "qwen2.5:7b"
+    modelDisplayLabel: "Maieutik (Ollama)"

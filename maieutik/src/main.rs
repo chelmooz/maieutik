@@ -46,6 +46,11 @@ struct Cli {
     #[arg(long = "mcp-stdio")]
     mcp_stdio: bool,
 
+    /// Run MCP server over HTTP (Streamable HTTP + SSE), e.g. 127.0.0.1:8787
+    #[cfg(feature = "mcp-http")]
+    #[arg(long = "mcp-http", value_name = "ADDR")]
+    mcp_http: Option<String>,
+
     /// Watch folders and re-index on change, until SIGINT/SIGTERM
     #[arg(long = "watch")]
     watch: bool,
@@ -128,14 +133,58 @@ fn init_logging(debug: bool) -> Result<()> {
     };
     let filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_filter));
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .with_ansi(std::io::stderr().is_terminal())
-        .with_target(false)
-        .compact()
-        .try_init()
-        .map_err(|e| anyhow::anyhow!("{e}"))
+
+    #[cfg(feature = "otel")]
+    {
+        use tracing_subscriber::layer::SubscriberExt;
+        use tracing_subscriber::util::SubscriberInitExt;
+
+        let provider = maieutik::telemetry::init_provider()?;
+        let fmt_layer = tracing_subscriber::fmt::layer()
+            .with_writer(std::io::stderr)
+            .with_ansi(std::io::stderr().is_terminal())
+            .with_target(false)
+            .compact();
+
+        match provider.as_ref() {
+            Some(provider) => {
+                use opentelemetry::trace::TracerProvider as _;
+                let otel_layer =
+                    tracing_opentelemetry::layer().with_tracer(provider.tracer("maieutik"));
+                tracing_subscriber::registry()
+                    .with(filter)
+                    .with(fmt_layer)
+                    .with(otel_layer)
+                    .try_init()
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
+            }
+            None => {
+                tracing_subscriber::registry()
+                    .with(filter)
+                    .with(fmt_layer)
+                    .try_init()
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
+            }
+        }
+        // Le provider doit survivre au-delà de cette fonction : on le fuit
+        // volontairement jusqu'à la fin du processus (le runtime s'arrête avec).
+        if let Some(provider) = provider {
+            std::mem::forget(provider);
+        }
+        Ok(())
+    }
+
+    #[cfg(not(feature = "otel"))]
+    {
+        tracing_subscriber::fmt()
+            .with_env_filter(filter)
+            .with_writer(std::io::stderr)
+            .with_ansi(std::io::stderr().is_terminal())
+            .with_target(false)
+            .compact()
+            .try_init()
+            .map_err(|e| anyhow::anyhow!("{e}"))
+    }
 }
 
 /// Construit le prompt envoyé au générateur.
@@ -184,6 +233,16 @@ async fn run(cli: Cli) -> Result<i32> {
     if cli.mcp_stdio && cli.command.is_some() {
         eprintln!("--mcp-stdio ne se combine pas avec une sous-commande.");
         return Ok(EXIT_USAGE);
+    }
+
+    #[cfg(feature = "mcp-http")]
+    {
+        if cli.mcp_http.is_some() && (cli.watch || cli.command.is_some() || cli.mcp_stdio) {
+            eprintln!(
+                "--mcp-http ne se combine pas avec --watch, --mcp-stdio ni une sous-commande."
+            );
+            return Ok(EXIT_USAGE);
+        }
     }
 
     // Verrou d'instance unique. `SingleInstance::new` réussit même quand le
@@ -242,6 +301,17 @@ async fn run(cli: Cli) -> Result<i32> {
     // Mode service explicite : le watcher tourne au premier plan, piloté par
     // le signal d'arrêt (voir `run_watcher_with_shutdown`).
     let state_arc = Arc::new(state);
+
+    // Serveur MCP over HTTP (Streamable HTTP + SSE) : mode service.
+    #[cfg(feature = "mcp-http")]
+    if let Some(addr) = cli.mcp_http.clone() {
+        let server = Arc::new(maieutik::mcp::McpServer::with_state(state_arc.clone()));
+        if let Err(e) = server.run_http(&addr).await {
+            eprintln!("Erreur serveur MCP HTTP: {e}");
+            return Ok(EXIT_UNAVAILABLE);
+        }
+        return Ok(0);
+    }
 
     // Serveur MCP sur stdio : mode service, avec l'index applicatif branché
     // (recherche dense, lexicale et hybride). Ne retourne que si stdin se ferme.

@@ -1,0 +1,73 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# Maieutik — image minimale (distroless cc-debian12)
+# =============================================================================
+# Pourquoi pas `scratch` ?
+#   `ort` est compilé avec la feature `load-dynamic` : le binaire charge
+#   `libonnxruntime.so` À L'EXÉCUTION (via ORT_DYLIB_PATH). Un binaire
+#   statique musl ne peut pas charger une .so glibc, donc une image
+#   `scratch`/`static` est impossible tant que l'embedding ONNX est actif.
+#   `distroless/cc-debian12` fournit glibc + libstdc++ + libgcc sans shell,
+#   ce qui est le meilleur compromis réel (≈ 30 Mo + la .so ONNX).
+#
+# Build :
+#   docker build -f Dockerfile.distroless -t maieutik:distroless .
+#
+# Run (MCP over HTTP pour LibreChat) :
+#   docker run --rm -p 8787:8787 -v "$PWD/notes:/data/notes" \
+#     -e ORT_DYLIB_PATH=/usr/local/lib/libonnxruntime.so maieutik:distroless
+# =============================================================================
+
+ARG RUST_VERSION=1.99
+ARG ONNXRUNTIME_VERSION=1.22.0
+
+# -----------------------------------------------------------------------------
+# Étape 1 — compilation
+# -----------------------------------------------------------------------------
+FROM rust:${RUST_VERSION}-bookworm AS builder
+
+ARG ONNXRUNTIME_VERSION
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        cmake clang pkg-config curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY . .
+
+# `mcp-http` active le transport Streamable HTTP + SSE ; `cpp-modules` les
+# modules C++ locaux.
+RUN cargo build --release --locked --features cpp-modules,mcp-http
+
+# ONNX Runtime (chargé dynamiquement par `ort`)
+RUN curl -fsSL \
+        "https://github.com/microsoft/onnxruntime/releases/download/v${ONNXRUNTIME_VERSION}/onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}.tgz" \
+        -o /tmp/ort.tgz \
+    && mkdir -p /opt/ort \
+    && tar -xzf /tmp/ort.tgz -C /tmp \
+    && cp -a /tmp/onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}/lib/libonnxruntime.so* /opt/ort/ \
+    && rm -rf /tmp/ort.tgz /tmp/onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}
+
+# -----------------------------------------------------------------------------
+# Étape 2 — exécution minimale
+# -----------------------------------------------------------------------------
+FROM gcr.io/distroless/cc-debian12:nonroot
+
+COPY --from=builder /app/target/release/maieutik /usr/local/bin/maieutik
+COPY --from=builder /app/target/release/maieutik-api /usr/local/bin/maieutik-api
+
+# Bibliothèques dynamiques requises par ONNX Runtime / llama.cpp
+COPY --from=builder /opt/ort/ /usr/local/lib/
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libgomp.so.1* /usr/local/lib/
+
+ENV ORT_DYLIB_PATH=/usr/local/lib/libonnxruntime.so \
+    LD_LIBRARY_PATH=/usr/local/lib \
+    MAIEUTIK_LLM_MODEL=ollama://qwen2.5:3b \
+    MAIEUTIK_INSTANCE_NAME=maieutik
+
+WORKDIR /data
+USER nonroot
+EXPOSE 8787
+
+ENTRYPOINT ["/usr/local/bin/maieutik"]
+CMD ["--mcp-http", "0.0.0.0:8787"]

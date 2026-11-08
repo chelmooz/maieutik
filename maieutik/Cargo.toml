@@ -10,6 +10,15 @@ description = "Maieutik — local-first notes with AI"
 cpp-modules = []
 default = []
 encrypt-secrets = []
+# Transport MCP over HTTP (Streamable HTTP + legacy SSE), pour LibreChat & co.
+mcp-http = ["dep:axum"]
+# Export OpenTelemetry (OTLP/HTTP). Actif seulement si MAIEUTIK_OTEL=1.
+otel = [
+    "dep:opentelemetry",
+    "dep:opentelemetry_sdk",
+    "dep:opentelemetry-otlp",
+    "dep:tracing-opentelemetry",
+]
 
 [dependencies]
 anyhow = { workspace = true }
@@ -57,6 +66,13 @@ sha2 = { workspace = true }
 cc = "1.11.0"
 rayon = { workspace = true }
 lru = { workspace = true }
+
+# Optionnels (features `mcp-http` / `otel`)
+axum = { version = "0.8.9", optional = true }
+opentelemetry = { version = "0.27", optional = true }
+opentelemetry_sdk = { version = "0.27", features = ["rt-tokio"], optional = true }
+opentelemetry-otlp = { version = "0.27", features = ["http-proto", "reqwest-client"], optional = true }
+tracing-opentelemetry = { version = "0.28", optional = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

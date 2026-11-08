@@ -10,6 +10,9 @@ pub mod model;
 pub mod secrets;
 pub mod speech;
 
+#[cfg(feature = "otel")]
+pub mod telemetry;
+
 pub mod ui;
 pub mod utils;
 

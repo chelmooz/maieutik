@@ -21,6 +21,9 @@ use std::path::Path;
 use std::sync::Arc;
 use tracing::{info, warn};
 
+#[cfg(feature = "mcp-http")]
+pub mod http;
+
 #[rpc(server, client, namespace = "maieutik")]
 pub trait McpServer {
     #[method(name = "files.list")]
@@ -242,6 +245,15 @@ impl McpServer {
         self.handle_stdio_connection().await
     }
 
+    /// Démarre le transport MCP over HTTP (Streamable HTTP + legacy SSE).
+    ///
+    /// Expose le protocole MCP standard (`initialize`, `tools/list`,
+    /// `tools/call`) sur `addr`, par exemple `127.0.0.1:8787`.
+    #[cfg(feature = "mcp-http")]
+    pub async fn run_http(self: Arc<Self>, addr: &str) -> Result<()> {
+        http::serve_http(self, addr).await
+    }
+
     async fn handle_stdio_connection(self: Arc<Self>) -> Result<()> {
         use tokio::io::stdin;
         use tokio::io::stdout;
@@ -364,7 +376,7 @@ impl McpServer {
     /// un état applicatif — `search.semantic`, `search.keyword`,
     /// `search.hybrid`. Toute autre méthode est refusée en la nommant, pour
     /// qu'un client distingue « pont vivant » et « pont incomplet ».
-    async fn dispatch(&self, request: RpcRequest) -> RpcResponse {
+    pub(crate) async fn dispatch(&self, request: RpcRequest) -> RpcResponse {
         let RpcRequest { method, params, id } = request;
         match method.as_str() {
             "initialize" => RpcResponse {

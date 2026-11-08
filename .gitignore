@@ -16,3 +16,4 @@ models/
 maieutik/mcp-search-ULsVhl/
 *.backup
 target/compiled/
+lcov.info
