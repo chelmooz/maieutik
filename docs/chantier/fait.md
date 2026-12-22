@@ -254,3 +254,81 @@ BROKEN=16
 - Erreur `C2039` (`<filesystem>` / drapeaux GCC sous MSVC) : hors périmètre nettoyage, à arbitrer avant la gate commune M0.6.
 - M0.6 Baseline et M0.7 CI verte restent à exécuter.
 - Avertissements préexistants `laya-primitives` : 5 dépendances inutilisées.
+## M0.6a — build MSVC (`gate(M0.6a): build MSVC`, a9641b5)
+
+Un seul fichier : `maieutik/build.rs`, réécrit en entier.
+
+```text
+RED  : cargo check --locked --features cpp-modules --workspace --all-targets
+       LASTEXITCODE=101, error C2039: 'filesystem' n'est pas membre de 'std'
+       (D9002 : options '-std=c++17' et '-fPIC' inconnues ignorées par cl.exe)
+ après réécriture :
+       LASTEXITCODE=101, error[E0432]: unresolved import `tokio::net::UnixStream`
+       (nouvelle erreur d'une autre nature : code Unix compilé pour Windows)
+ artefacts C++ produits : cpp_modules.lib / libcpp_modules.a (3709120 octets)
+```
+
+`.std("c++17")` remplace `.flag("-std=c++17")`, `.flag("-fPIC")` et les deux
+`println!` de liaison sont supprimés, `unwrap()` → `expect()`, commentaires de
+bloc en français. Les quatre fichiers C++ sont inchangés.
+
+## M0.6c — isoler le transport socket Unix (crate `maieutik`)
+
+Refactor sans changement de comportement sous Unix :
+
+- `maieutik/src/mcp/unix_socket.rs` (nouveau, `#[cfg(unix)]`) : `run_unix_socket`,
+  `handle_unix_connection`, `prepare_socket_path`, `framed` et leurs 9 tests.
+- `maieutik/src/mcp/mod.rs` : module privé `protocol` pour les types partagés
+  (`RpcRequest`, `RpcResponse`, `MAX_REQUEST_SIZE`, utilisés aussi par stdio,
+  HTTP et les tests de sérialisation), `#[cfg(unix)] pub use unix_socket::{framed, prepare_socket_path};`,
+  `#[cfg(not(unix))] pub mod framed` limité aux types partagés, et retrait des
+  blocs déplacés.
+- Tests d'intégration à socket : `#![cfg(unix)]` sur `mcp_health.rs` (3 tests) et
+  `mcp_search.rs` (8 tests) ; `#[cfg(unix)]` sur les seuls imports, helpers et
+  `files_scan_index_hybrid_search_and_mcp_are_connected` de `e2e_workflow_test.rs`
+  (les 2 autres tests restent actifs sous Windows).
+
+Gate :
+
+```text
+cargo check -p maieutik --locked --features cpp-modules --all-targets
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+CHECK_EXIT=0
+```
+
+Tests (`cargo test -p maieutik --locked --features cpp-modules --no-fail-fast`) :
+
+```text
+TARGETS=42 PASSED=349 FAILED=19 IGNORED=3
+```
+
+Tests exclus sous Windows (21) :
+
+```text
+mcp::unix_socket::tests::socket_dir_requires_a_user_directory
+mcp::unix_socket::tests::socket_dir_rejects_world_writable_parent_without_chmod
+mcp::unix_socket::tests::socket_path_is_stable_and_has_no_process_id
+mcp::unix_socket::tests::socket_path_uses_environment_override
+mcp::unix_socket::tests::prepare_accepts_a_missing_path
+mcp::unix_socket::tests::prepare_refuses_and_keeps_a_regular_file
+mcp::unix_socket::tests::prepare_removes_a_stale_socket
+mcp::unix_socket::tests::prepare_refuses_to_unlink_a_live_socket
+mcp::unix_socket::tests::socket_path_is_never_in_shared_tmp
+mcp_health.rs : health_check_answers_ok_over_the_framed_socket,
+                unknown_method_is_still_reported_as_not_implemented,
+                connection_interruption_handled_gracefully
+mcp_search.rs : hybrid_search_returns_the_matching_note,
+                keyword_search_matches_literal_terms,
+                semantic_search_still_answers,
+                folders_filter_excludes_other_notes,
+                min_score_filter_is_applied,
+                limit_is_bounded_to_the_index_size,
+                missing_index_is_reported_not_silently_empty,
+                chat_complete_is_wired_and_answers
+e2e_workflow_test.rs : files_scan_index_hybrid_search_and_mcp_are_connected
+```
+
+19 tests rouges sans lien avec ce lot (non corrigés) : modèle Ollama absent,
+`onnxruntime.dll` 1.17.1 incompatible avec `ort 2.0.0-rc.15` (>= 1.31.x),
+fingerprints temporaires et chemins de modèles sous Windows. Les 3 tests
+`ignored` sont préexistants dans `embedding_search.rs`.

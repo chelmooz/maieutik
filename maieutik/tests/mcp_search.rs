@@ -7,6 +7,8 @@
 //! écrites/lues via `framed`. `HashEmbedder` remplace le modèle ONNX : aucun
 //! téléchargement n'est requis.
 
+#![cfg(unix)]
+
 use maieutik::config::store::ConfigStore;
 use maieutik::config::FileContent;
 use maieutik::core::indexer::{extract_headings, Chunker, HashEmbedder, VectorIndex};

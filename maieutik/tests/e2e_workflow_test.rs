@@ -2,18 +2,24 @@
 //! hybride → pont MCP sur socket Unix, avec `HashEmbedder` comme substitut
 //! déterministe de l'embedder BGE-M3.
 
+#[cfg(unix)]
 use maieutik::config::store::ConfigStore;
 use maieutik::config::AppSettings;
 use maieutik::core::indexer::{HashEmbedder, VectorIndex};
 use maieutik::core::retrieval::SearchMode;
 use maieutik::core::scan::index_all;
+#[cfg(unix)]
 use maieutik::mcp::framed::{self, RpcRequest, RpcResponse};
+#[cfg(unix)]
 use maieutik::mcp::McpServer;
+#[cfg(unix)]
 use maieutik::AppState;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
+#[cfg(unix)]
 use tokio::net::UnixStream;
 
 const RUST_NOTE: &str = "# Rust\n\nRust enforces memory safety at compile time. \
@@ -46,6 +52,7 @@ fn open_index(dir: &Path) -> Arc<VectorIndex> {
     Arc::new(VectorIndex::open(dir, HashEmbedder::new()).expect("ouverture de l'index"))
 }
 
+#[cfg(unix)]
 async fn wait_for_socket(path: &Path) {
     let deadline = Instant::now() + Duration::from_secs(5);
     while !path.exists() && Instant::now() < deadline {
@@ -58,6 +65,7 @@ async fn wait_for_socket(path: &Path) {
     );
 }
 
+#[cfg(unix)]
 async fn mcp_request(sock: &Path, method: &str, params: serde_json::Value) -> RpcResponse {
     let mut stream = UnixStream::connect(sock)
         .await
@@ -78,6 +86,7 @@ async fn mcp_request(sock: &Path, method: &str, params: serde_json::Value) -> Rp
         .expect("le serveur doit répondre avant de fermer la connexion")
 }
 
+#[cfg(unix)]
 fn hit_paths(response: &RpcResponse) -> Vec<String> {
     response
         .result
@@ -93,6 +102,7 @@ fn hit_paths(response: &RpcResponse) -> Vec<String> {
         .unwrap_or_default()
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn files_scan_index_hybrid_search_and_mcp_are_connected() {
     let (_root, notes, index_dir) = workspace();

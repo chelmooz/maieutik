@@ -6,6 +6,8 @@
 //! bac à sable, client `UnixStream` réel, trames écrites/lues via `framed`.
 //! Aucun modèle d'embedding requis.
 
+#![cfg(unix)]
+
 use maieutik::mcp::framed::{self, RpcRequest, RpcResponse};
 use maieutik::mcp::McpServer;
 use std::sync::Arc;
