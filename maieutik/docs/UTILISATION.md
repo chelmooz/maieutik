@@ -251,5 +251,3 @@ maieutik -d index
 - Le verrou d'instance unique n'est plus un fichier : `single-instance` 0.3 lie un socket abstrait, **global au poste** (et non relatif au dossier courant, comme la version 0.1). Deux lancements simultanés se refusent donc mutuellement, même depuis des dossiers différents. Si une autre instance détient déjà le verrou, le programme écrit « Une autre instance de Maieutik est déjà en cours d'exécution. » sur stderr et sort avec le code 4 ; si le socket ne peut pas être créé, il écrit « Verrou d'instance indisponible » et sort aussi en 4. `MAIEUTIK_INSTANCE_NAME` change le nom du verrou (utile pour isoler un bac à sable de test) ; la valeur par défaut est `maieutik`.
 - La taille des passages (1200 caractères, avec 150 de chevauchement) n'a pas été calibrée.
 
-Voir aussi les limites listées dans le [README](../README.md).
-

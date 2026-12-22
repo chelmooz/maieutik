@@ -65,7 +65,7 @@ Dans le dossier [onnx/](https://huggingface.co/BAAI/bge-m3/tree/main/onnx) du d�
 
 Emplacement par défaut sous Linux : `$XDG_DATA_HOME/maieutik/models/bge-m3/`, soit `~/.local/share/maieutik/models/bge-m3/` si `XDG_DATA_HOME` n'est pas défini. Ce dossier doit contenir `model.onnx` et `tokenizer.json`. Pour un autre emplacement, définir `MAIEUTIK_EMBEDDER_MODEL` (chemin de `model.onnx`) et `MAIEUTIK_EMBEDDER_TOKENIZER` (chemin de `tokenizer.json`).
 
-Les empreintes SHA-256 attendues des trois fichiers sont dans [VERIFICATION.md](../VERIFICATION.md) ; les comparer avec la sortie de `sha256sum`.
+Les empreintes SHA-256 attendues des trois fichiers sont dans VERIFICATION.md ; les comparer avec la sortie de `sha256sum`.
 
 Le dossier `onnx/` du modèle contient aussi un petit fichier, `Constant_7_attr__value`, absent de la copie de développement. Si le chargement du modèle échoue, le télécharger aussi et le placer à côté de `model.onnx`.
 
@@ -294,4 +294,4 @@ echo '{"jsonrpc":"2.0","id":1,"method":"chat.complete","params":{"message":"Bonj
 
 ## 12. État de vérification
 
-Ce guide a été écrit à partir du code et de sorties d'exécution du programme. L'installation complète n'a pas été rejouée sur une machine neuve. Non rejoués : la compilation release avec `scripts/release.sh`, le téléchargement d'onnxruntime et du modèle sur une machine vierge, et les tests avec modèle (voir [VERIFICATION.md](../VERIFICATION.md)).
+Ce guide a été écrit à partir du code et de sorties d'exécution du programme. L'installation complète n'a pas été rejouée sur une machine neuve. Non rejoués : la compilation release avec `scripts/release.sh`, le téléchargement d'onnxruntime et du modèle sur une machine vierge, et les tests avec modèle (voir VERIFICATION.md).

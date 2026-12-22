@@ -12,7 +12,6 @@ Statut : expérimental. Seules l'indexation et la recherche fonctionnent de bout
 
 Vue d'ensemble de l'architecture en couches et flux de données :
 - Documentation complète : [ARCHITECTURE.md](ARCHITECTURE.md)
-- Détail par couches : [docs/ARCHITECTURE_LAYERS.md](docs/ARCHITECTURE_LAYERS.md)
 
 L'architecture suit 5 couches : Frontend → API → Core → FFI → Système. Chaque composant externe est derrière un trait Rust configurable.
 
@@ -34,22 +33,6 @@ L'architecture suit 5 couches : Frontend → API → Core → FFI → Système. 
 4. Mets à jour la documentation dans `docs/`
 5. Lance `cargo check --features cpp-modules` et `cargo test --locked`
 6. Ouvre une Pull Request avec description des changements et preuves
-
-Consulte [docs/UTILISATION.md](docs/UTILISATION.md) pour le guide d'utilisation.
-
-## 📚 Documentation Équipe (RTOC + COT Production)
-
-| Guide | Public | Lien |
-|-------|--------|------|
-| **RTOC + COT Complet** | Équipe complète (DevOps, Dev, Webdesign, AI, Data, Helpdesk) | [docs/RTOC_COT_PRODUCTION.md](docs/RTOC_COT_PRODUCTION.md) |
-| **Guide DevOps** | Déploiement, Docker, K8s, Monitoring, Sécurité | [docs/guides/DEVOPS.md](docs/guides/DEVOPS.md) |
-| **Guide Développeurs** | API REST, MCP, SDK Rust, Plugins, Tests | [docs/guides/DEVELOPPEURS.md](docs/guides/DEVELOPPEURS.md) |
-| **Guide Webdesigners** | React/TypeScript, egui, Thèmes, Composants | [docs/guides/WEBDESIGNERS.md](docs/guides/WEBDESIGNERS.md) |
-| **Guide AI Engineers** | Modèles ONNX, Fine-tuning, Optimisation, Benchmarks | [docs/guides/AI_ENGINEERS.md](docs/guides/AI_ENGINEERS.md) |
-| **Guide Data Scientists** | Export embeddings, RAG, Clustering, Évaluation | [docs/guides/DATA_SCIENTISTS.md](docs/guides/DATA_SCIENTISTS.md) |
-| **Guide Helpdesk** | Support, FAQ, Tickets, Escalade, Dépannage | [docs/guides/HELPDESK.md](docs/guides/HELPDESK.md) |
-| **FAQ Utilisateur** | Installation, Config, Recherche, Chat, MCP | [docs/FAQ.md](docs/FAQ.md) |
-| **Checklists** | Installation, Déploiement, Dev, Quotidien, Release | [docs/CHECKLISTS.md](docs/CHECKLISTS.md) |
 
 ## État du projet
 
@@ -168,7 +151,7 @@ maieutik chat "message" [--file CHEMIN]
 maieutik model list | download NOM | remove NOM | status
 ```
 
-Les dossiers à indexer se déclarent dans `config.json`, sous `settings.Folders` (liste de chemins). Les clés du bloc `settings` sont en PascalCase (`Folders`, `Extensions`, `MaxFileSize`). **Guide d'utilisation détaillé :** [docs/UTILISATION.md](docs/UTILISATION.md).
+Les dossiers à indexer se déclarent dans `config.json`, sous `settings.Folders` (liste de chemins). Les clés du bloc `settings` sont en PascalCase (`Folders`, `Extensions`, `MaxFileSize`).
 
 ### `--watch` (mode service)
 

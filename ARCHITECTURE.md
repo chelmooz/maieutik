@@ -7,7 +7,7 @@ configuration, never by code.
 
 ## Vue stratégique (Layered View)
 
-L'architecture suit une vue en couches stricte, documentée dans [docs/ARCHITECTURE_LAYERS.md](docs/ARCHITECTURE_LAYERS.md) :
+L'architecture suit une vue en couches stricte :
 
 | Couche | Responsabilité | Technologies |
 |---|---|---|
